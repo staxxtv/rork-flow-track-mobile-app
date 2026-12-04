@@ -2,12 +2,13 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
-/// Bottom sheet for adding income or an expense. Uses the source's fixed light palette.
+/// Bottom sheet for adding income or an expense. Follows the active theme.
 struct AddTransactionSheet: View {
     var onAdded: () -> Void
 
     @Environment(AppStore.self) private var store
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
 
     @State private var type: TransactionType = .income
@@ -43,10 +44,10 @@ struct AddTransactionSheet: View {
 
     var body: some View {
         ZStack {
-            Brand.sheetBg.ignoresSafeArea()
+            theme.background.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Capsule().fill(Color(hex: 0xC2CAD3)).frame(width: 40, height: 4)
+                    Capsule().fill(theme.border).frame(width: 40, height: 4)
                         .frame(maxWidth: .infinity)
                     header
                     typeToggle
@@ -110,15 +111,15 @@ struct AddTransactionSheet: View {
         HStack {
             Text("Add Transaction")
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Brand.ink2)
+                .foregroundStyle(theme.foreground)
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x8F98A4))
+                    .foregroundStyle(theme.mutedForeground)
                     .frame(width: 36, height: 36)
-                    .background(.white, in: Circle())
-                    .overlay(Circle().stroke(Brand.fieldBorder))
+                    .background(theme.card, in: Circle())
+                    .overlay(Circle().stroke(theme.border))
             }
             .buttonStyle(PressStyle(scale: 0.92))
             .accessibilityLabel("Close")
@@ -138,13 +139,13 @@ struct AddTransactionSheet: View {
                         Image(systemName: t == .income ? "plus" : "minus").font(.system(size: 14, weight: .semibold))
                         Text(t.label).font(.system(size: 14, weight: .semibold))
                     }
-                    .foregroundStyle(active ? .white : Color(hex: 0x7F8995))
+                    .foregroundStyle(active ? theme.primaryForeground : theme.mutedForeground)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background {
                         if active {
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(t == .income ? Brand.incomeBtn : Brand.expenseBtn)
+                                .fill(t == .income ? theme.income : theme.expense)
                         }
                     }
                     .contentShape(.rect)
@@ -153,8 +154,8 @@ struct AddTransactionSheet: View {
             }
         }
         .padding(4)
-        .background(.white, in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xE3E9EF)))
+        .background(theme.card, in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.border))
         .sensoryFeedback(.selection, trigger: type)
     }
 
@@ -162,11 +163,11 @@ struct AddTransactionSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             label("Amount")
             HStack(spacing: 8) {
-                Text("$").font(.system(size: 24, weight: .bold)).foregroundStyle(Color(hex: 0x9BA4B0))
-                TextField("", text: $amount, prompt: Text("0").foregroundStyle(Brand.placeholder))
+                Text("$").font(.system(size: 24, weight: .bold)).foregroundStyle(theme.mutedForeground)
+                TextField("", text: $amount, prompt: Text("0").foregroundStyle(theme.mutedForeground.opacity(0.5)))
                     .keyboardType(.decimalPad)
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Brand.ink2)
+                    .foregroundStyle(theme.foreground)
                     .focused($focus, equals: .amount)
                     .onChange(of: amount) { _, v in
                         let filtered = sanitize(v)
@@ -174,8 +175,8 @@ struct AddTransactionSheet: View {
                     }
             }
             .padding(.horizontal, 16).padding(.vertical, 16)
-            .background(.white, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(focus == .amount ? Color(hex: 0x4AA39D).opacity(0.6) : Brand.fieldBorder, lineWidth: focus == .amount ? 2 : 1))
+            .background(theme.card, in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(focus == .amount ? theme.primary.opacity(0.6) : theme.border, lineWidth: focus == .amount ? 2 : 1))
             .onTapGesture { focus = .amount }
         }
     }
@@ -189,10 +190,10 @@ struct AddTransactionSheet: View {
                     Button { category = c } label: {
                         Text(c)
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(active ? .white : Brand.chipText)
+                            .foregroundStyle(active ? theme.primaryForeground : theme.foreground)
                             .padding(.horizontal, 16).padding(.vertical, 8)
-                            .background(active ? Brand.teal : .white, in: .rect(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? .clear : Brand.chipBorder))
+                            .background(active ? theme.primary : theme.card, in: .rect(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? .clear : theme.border))
                     }
                     .buttonStyle(PressStyle(scale: 0.95))
                 }
@@ -204,10 +205,10 @@ struct AddTransactionSheet: View {
                         Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
                         Text("Other").font(.system(size: 14, weight: .medium))
                     }
-                    .foregroundStyle(Brand.teal)
+                    .foregroundStyle(theme.primary)
                     .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(.white, in: .rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x9EC8C3), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .background(theme.card, in: .rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.primary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
                 .buttonStyle(PressStyle(scale: 0.95))
             }
@@ -218,14 +219,14 @@ struct AddTransactionSheet: View {
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: 8) {
             label("Description")
-            TextField("", text: $description, prompt: Text("What's this for?").foregroundStyle(Brand.placeholder))
+            TextField("", text: $description, prompt: Text("What's this for?").foregroundStyle(theme.mutedForeground.opacity(0.5)))
                 .font(.system(size: 16))
-                .foregroundStyle(Brand.ink2)
+                .foregroundStyle(theme.foreground)
                 .focused($focus, equals: .description)
                 .submitLabel(.done)
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(.white, in: .rect(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(focus == .description ? Color(hex: 0x4AA39D).opacity(0.6) : Brand.fieldBorder, lineWidth: focus == .description ? 2 : 1))
+                .background(theme.card, in: .rect(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(focus == .description ? theme.primary.opacity(0.6) : theme.border, lineWidth: focus == .description ? 2 : 1))
         }
     }
 
@@ -236,42 +237,42 @@ struct AddTransactionSheet: View {
                 Text("Receipt (optional)")
             }
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Brand.label)
+            .foregroundStyle(theme.mutedForeground)
 
             if let r = receipt {
                 HStack(spacing: 12) {
                     Image(systemName: r.isPDF ? "doc" : "photo")
                         .font(.system(size: 16))
-                        .foregroundStyle(Brand.teal)
+                        .foregroundStyle(theme.primary)
                         .frame(width: 40, height: 40)
-                        .background(Color(hex: 0xE8F5F3), in: .rect(cornerRadius: 12))
+                        .background(theme.primary.opacity(0.1), in: .rect(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(r.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.ink2).lineLimit(1).truncationMode(.middle)
-                        Text("\(Int((Double(r.data.count) / 1024).rounded())) KB").font(.system(size: 12)).foregroundStyle(Color(hex: 0x8A93A0))
+                        Text(r.name).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.foreground).lineLimit(1).truncationMode(.middle)
+                        Text("\(Int((Double(r.data.count) / 1024).rounded())) KB").font(.system(size: 12)).foregroundStyle(theme.mutedForeground)
                     }
                     Spacer(minLength: 0)
                     Button { receipt = nil } label: {
                         Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(hex: 0x8F98A4))
+                            .foregroundStyle(theme.mutedForeground)
                             .frame(width: 30, height: 30)
                     }
                     .accessibilityLabel("Remove receipt")
                 }
                 .padding(12)
-                .background(.white, in: .rect(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Brand.fieldBorder))
+                .background(theme.card, in: .rect(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.border))
                 .transition(.opacity)
             } else {
                 Button { showReceiptChoice = true } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: "square.and.arrow.up").font(.system(size: 18)).foregroundStyle(Color(hex: 0x9BA4B0))
-                        Text("Tap to upload image or PDF").font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.muted)
-                        Text("Max 10MB").font(.system(size: 12)).foregroundStyle(Brand.placeholder)
+                        Image(systemName: "square.and.arrow.up").font(.system(size: 18)).foregroundStyle(theme.mutedForeground)
+                        Text("Tap to upload image or PDF").font(.system(size: 14, weight: .medium)).foregroundStyle(theme.mutedForeground)
+                        Text("Max 10MB").font(.system(size: 12)).foregroundStyle(theme.mutedForeground.opacity(0.6))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
-                    .background(.white, in: .rect(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xD1DBE5), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+                    .background(theme.card, in: .rect(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.border, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
                 }
                 .buttonStyle(PressStyle(scale: 0.98))
             }
@@ -286,18 +287,18 @@ struct AddTransactionSheet: View {
                 Text("Recurring")
             }
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Brand.label)
+            .foregroundStyle(theme.mutedForeground)
             HStack(spacing: 8) {
                 ForEach([nil, RecurringInterval.weekly, .monthly], id: \.self) { r in
                     let active = recurring == r
                     Button { recurring = r } label: {
                         Text(r?.label ?? "One-time")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(active ? .white : Brand.chipText)
+                            .foregroundStyle(active ? theme.primaryForeground : theme.foreground)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(active ? Brand.teal : .white, in: .rect(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? .clear : Brand.chipBorder))
+                            .background(active ? theme.primary : theme.card, in: .rect(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? .clear : theme.border))
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -309,10 +310,10 @@ struct AddTransactionSheet: View {
         Button(action: submit) {
             Text(saving ? "Saving…" : "Add \(type.label)")
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.primaryForeground)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(Brand.teal, in: .rect(cornerRadius: 16))
+                .background(theme.primary, in: .rect(cornerRadius: 16))
                 .opacity(canSubmit ? 1 : 0.4)
         }
         .buttonStyle(PressStyle())
@@ -324,50 +325,50 @@ struct AddTransactionSheet: View {
 
     private var customModal: some View {
         ZStack {
-            Color(hex: 0x0F1729).opacity(0.45).ignoresSafeArea()
+            Color.black.opacity(0.45).ignoresSafeArea()
                 .onTapGesture(perform: closeCustom)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "tag").font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Color(hex: 0x2F9A94))
+                        .foregroundStyle(theme.primary)
                         .frame(width: 40, height: 40)
-                        .background(Color(hex: 0xE8F5F3), in: .rect(cornerRadius: 12))
+                        .background(theme.primary.opacity(0.1), in: .rect(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Custom category").font(.system(size: 18, weight: .semibold)).foregroundStyle(Brand.ink2)
+                        Text("Custom category").font(.system(size: 18, weight: .semibold)).foregroundStyle(theme.foreground)
                         Text("For \(type == .income ? "income" : "expenses") — saved for next time")
-                            .font(.system(size: 14)).foregroundStyle(Color(hex: 0x7A8492))
+                            .font(.system(size: 14)).foregroundStyle(theme.mutedForeground)
                     }
                     Spacer(minLength: 0)
                     Button(action: closeCustom) {
                         Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Color(hex: 0x8F98A4))
+                            .foregroundStyle(theme.mutedForeground)
                             .frame(width: 32, height: 32)
                     }
                     .accessibilityLabel("Close")
                 }
                 .padding(.bottom, 16)
-                Text("Category name").font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.label).padding(.bottom, 8)
-                TextField("", text: $customDraft, prompt: Text("e.g. Side gig, Rent, Subscriptions").foregroundStyle(Brand.placeholder))
+                Text("Category name").font(.system(size: 14, weight: .medium)).foregroundStyle(theme.mutedForeground).padding(.bottom, 8)
+                TextField("", text: $customDraft, prompt: Text("e.g. Side gig, Rent, Subscriptions").foregroundStyle(theme.mutedForeground.opacity(0.5)))
                     .font(.system(size: 16))
-                    .foregroundStyle(Brand.ink2)
+                    .foregroundStyle(theme.foreground)
                     .focused($focus, equals: .custom)
                     .submitLabel(.done)
                     .onSubmit(submitCustom)
                     .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(Brand.sheetBg, in: .rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(focus == .custom ? Color(hex: 0x9EC8C3) : Brand.fieldBorder, lineWidth: focus == .custom ? 2 : 1))
+                    .background(theme.background, in: .rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(focus == .custom ? theme.primary.opacity(0.5) : theme.border, lineWidth: focus == .custom ? 2 : 1))
                 HStack(spacing: 8) {
                     Button(action: closeCustom) {
-                        Text("Cancel").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.chipText)
+                        Text("Cancel").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.foreground)
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(.white, in: .rect(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Brand.chipBorder))
+                            .background(theme.background, in: .rect(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.border))
                     }
                     .buttonStyle(PressStyle())
                     Button(action: submitCustom) {
-                        Text("Add category").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                        Text("Add category").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.primaryForeground)
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(Brand.teal, in: .rect(cornerRadius: 12))
+                            .background(theme.primary, in: .rect(cornerRadius: 12))
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -375,9 +376,9 @@ struct AddTransactionSheet: View {
             }
             .padding(20)
             .frame(maxWidth: 352)
-            .background(.white, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xE6EBF1)))
-            .shadow(color: Color(hex: 0x0F172A).opacity(0.35), radius: 24, y: 12)
+            .background(theme.card, in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.border))
+            .shadow(color: .black.opacity(theme.isDark ? 0.5 : 0.35), radius: 24, y: 12)
             .padding(20)
             .transition(.scale(scale: 0.96).combined(with: .opacity))
             .onAppear { focus = .custom }
@@ -389,7 +390,7 @@ struct AddTransactionSheet: View {
     // MARK: Helpers
 
     private func label(_ s: String) -> some View {
-        Text(s).font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.label)
+        Text(s).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.mutedForeground)
     }
 
     /// Keeps only digits and a single decimal point (max two decimals), like a number input.

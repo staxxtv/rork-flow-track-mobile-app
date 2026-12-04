@@ -6,13 +6,14 @@ enum DetailAction {
     case updated(Transaction)
 }
 
-/// Transaction detail with inline editing, receipt preview and delete. White sheet, as in the source.
+/// Transaction detail with inline editing, receipt preview and delete. Follows the active theme.
 struct TransactionDetailSheet: View {
     let transaction: Transaction
     var onAction: (DetailAction) -> Void
 
     @Environment(AppStore.self) private var store
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
 
     @State private var editing = false
@@ -46,10 +47,10 @@ struct TransactionDetailSheet: View {
 
     var body: some View {
         ZStack {
-            Color.white.ignoresSafeArea()
+            theme.card.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 0) {
-                    Capsule().fill(Color(hex: 0xD1D5DB)).frame(width: 40, height: 4).padding(.bottom, 20)
+                    Capsule().fill(theme.border).frame(width: 40, height: 4).padding(.bottom, 20)
                     header.padding(.bottom, 24)
                     VStack(spacing: 12) {
                         if editing { editRows.transition(.opacity) } else { detailRows.transition(.opacity) }
@@ -64,7 +65,7 @@ struct TransactionDetailSheet: View {
             .scrollDismissesKeyboard(.interactively)
             ToastOverlay(center: toasts)
         }
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, theme.isDark ? .dark : .light)
         .quickLookPreview($previewURL)
         .sensoryFeedback(.error, trigger: invalidTrigger)
     }
@@ -76,34 +77,34 @@ struct TransactionDetailSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: isIncome ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(isIncome ? Brand.incomeInk : Brand.expenseInk)
+                    .foregroundStyle(isIncome ? theme.income : theme.expense)
                     .frame(width: 48, height: 48)
-                    .background(isIncome ? Brand.incomeSoft : Brand.expenseSoft, in: .rect(cornerRadius: 12))
+                    .background((isIncome ? theme.income : theme.expense).opacity(0.12), in: .rect(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 2) {
                     if editing {
                         TextField("Description", text: $description)
                             .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(Brand.ink)
+                            .foregroundStyle(theme.foreground)
                             .padding(.horizontal, 10).frame(height: 34)
-                            .background(.white, in: .rect(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Brand.fieldBorder))
+                            .background(theme.background, in: .rect(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border))
                     } else {
-                        Text(t.description).font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
+                        Text(t.description).font(.system(size: 18, weight: .bold)).foregroundStyle(theme.foreground)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("\(isIncome ? "+" : "-")\(Fmt.currency(t.amount, code))")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(isIncome ? Brand.incomeBtn : Brand.expenseBtn)
+                            .foregroundStyle(isIncome ? theme.income : theme.expense)
                     }
                 }
             }
             Spacer(minLength: 8)
             HStack(spacing: 4) {
                 if editing {
-                    iconButton("checkmark", color: Brand.incomeInk, label: "Save", action: save)
+                    iconButton("checkmark", color: theme.income, label: "Save", action: save)
                 } else {
-                    iconButton("pencil", color: Brand.muted, label: "Edit") { editing = true }
+                    iconButton("pencil", color: theme.mutedForeground, label: "Edit") { editing = true }
                 }
-                iconButton("xmark", color: Brand.muted, label: "Close") { dismiss() }
+                iconButton("xmark", color: theme.mutedForeground, label: "Close") { dismiss() }
             }
         }
     }
@@ -140,8 +141,8 @@ struct TransactionDetailSheet: View {
         let url = store.receiptURL(r)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "receipt").font(.system(size: 14)).foregroundStyle(Brand.muted)
-                Text("RECEIPT").font(.system(size: 12, weight: .semibold)).tracking(0.8).foregroundStyle(Color(hex: 0x8A93A0))
+                Image(systemName: "receipt").font(.system(size: 14)).foregroundStyle(theme.mutedForeground)
+                Text("RECEIPT").font(.system(size: 12, weight: .semibold)).tracking(0.8).foregroundStyle(theme.mutedForeground)
                 Spacer()
                 Button { previewURL = url } label: {
                     HStack(spacing: 4) {
@@ -149,7 +150,7 @@ struct TransactionDetailSheet: View {
                         Image(systemName: "arrow.up.right.square").font(.system(size: 11))
                     }
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Brand.teal)
+                    .foregroundStyle(theme.primary)
                 }
             }
             if !r.isPDF, let img = UIImage(contentsOfFile: url.path) {
@@ -168,12 +169,12 @@ struct TransactionDetailSheet: View {
                         Text(r.isPDF ? "View PDF Receipt" : r.originalName)
                     }
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Brand.teal)
+                    .foregroundStyle(theme.primary)
                 }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(Brand.bg, in: .rect(cornerRadius: 12))
+        .background(theme.secondary, in: .rect(cornerRadius: 12))
     }
 
     // MARK: Edit mode
@@ -183,10 +184,10 @@ struct TransactionDetailSheet: View {
             TextField("0", text: $amount)
                 .keyboardType(.decimalPad)
                 .font(.system(size: 14))
-                .foregroundStyle(Brand.ink)
+                .foregroundStyle(theme.foreground)
                 .padding(.horizontal, 10).frame(height: 34)
-                .background(.white, in: .rect(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Brand.fieldBorder))
+                .background(theme.background, in: .rect(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border))
         }
         EditRow(icon: "chart.line.uptrend.xyaxis", label: "Type") {
             HStack(spacing: 8) {
@@ -197,9 +198,9 @@ struct TransactionDetailSheet: View {
                         category = Categories.base(tp)[0]
                     } label: {
                         Text(tp.label).font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(active ? (tp == .income ? Brand.incomeInk : Brand.expenseInk) : Brand.muted)
+                            .foregroundStyle(active ? theme.primaryForeground : theme.mutedForeground)
                             .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(active ? (tp == .income ? Brand.incomeSoft : Brand.expenseSoft) : Brand.bg, in: .rect(cornerRadius: 8))
+                            .background(active ? (tp == .income ? theme.income : theme.expense) : theme.background, in: .rect(cornerRadius: 8))
                     }
                     .buttonStyle(PressStyle(scale: 0.95))
                 }
@@ -211,9 +212,9 @@ struct TransactionDetailSheet: View {
                     let active = category == c
                     Button { category = c } label: {
                         Text(c).font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(active ? .white : Color(hex: 0x5F6B78))
+                            .foregroundStyle(active ? theme.primaryForeground : theme.foreground)
                             .padding(.horizontal, 10).padding(.vertical, 4)
-                            .background(active ? Brand.teal : Brand.bg, in: .rect(cornerRadius: 8))
+                            .background(active ? theme.primary : theme.background, in: .rect(cornerRadius: 8))
                     }
                     .buttonStyle(PressStyle(scale: 0.95))
                 }
@@ -222,7 +223,7 @@ struct TransactionDetailSheet: View {
         EditRow(icon: "calendar", label: "Date") {
             DatePicker("Date", selection: $date, displayedComponents: .date)
                 .labelsHidden()
-                .tint(Brand.teal)
+                .tint(theme.primary)
         }
         EditRow(icon: "arrow.triangle.2.circlepath", label: "Recurring") {
             HStack(spacing: 8) {
@@ -230,9 +231,9 @@ struct TransactionDetailSheet: View {
                     let active = recurring == r
                     Button { recurring = r } label: {
                         Text(r?.label ?? "None").font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(active ? .white : Brand.muted)
+                            .foregroundStyle(active ? theme.primaryForeground : theme.mutedForeground)
                             .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(active ? Brand.teal : Brand.bg, in: .rect(cornerRadius: 8))
+                            .background(active ? theme.primary : theme.background, in: .rect(cornerRadius: 8))
                     }
                     .buttonStyle(PressStyle(scale: 0.95))
                 }
@@ -251,9 +252,9 @@ struct TransactionDetailSheet: View {
                         Text("Save Changes")
                     }
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.primaryForeground)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Brand.teal, in: .rect(cornerRadius: 12))
+                    .background(theme.primary, in: .rect(cornerRadius: 12))
                 }
                 .buttonStyle(PressStyle())
             }
@@ -267,10 +268,10 @@ struct TransactionDetailSheet: View {
                     Text("Delete Transaction")
                 }
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color(hex: 0xEF4444))
+                .foregroundStyle(theme.destructive)
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Color(hex: 0xFEF2F2), in: .rect(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0xFECACA)))
+                .background(theme.destructive.opacity(0.08), in: .rect(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.destructive.opacity(0.25)))
             }
             .buttonStyle(PressStyle())
         }
@@ -303,26 +304,28 @@ struct TransactionDetailSheet: View {
 }
 
 private struct DetailRow: View {
+    @Environment(\.theme) private var theme
     let icon: String
     let label: String
     let value: String
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 14)).foregroundStyle(Brand.muted).frame(width: 18)
+            Image(systemName: icon).font(.system(size: 14)).foregroundStyle(theme.mutedForeground).frame(width: 18)
             Text(label.uppercased())
                 .font(.system(size: 12, weight: .semibold)).tracking(0.8)
-                .foregroundStyle(Color(hex: 0x8A93A0))
+                .foregroundStyle(theme.mutedForeground)
                 .frame(width: 96, alignment: .leading)
-            Text(value).font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.ink)
+            Text(value).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(Brand.bg, in: .rect(cornerRadius: 12))
+        .background(theme.secondary, in: .rect(cornerRadius: 12))
     }
 }
 
 private struct EditRow<Content: View>: View {
+    @Environment(\.theme) private var theme
     let icon: String
     let label: String
     @ViewBuilder var content: Content
@@ -330,13 +333,13 @@ private struct EditRow<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 12)).foregroundStyle(Brand.muted)
-                Text(label.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(0.8).foregroundStyle(Color(hex: 0x8A93A0))
+                Image(systemName: icon).font(.system(size: 12)).foregroundStyle(theme.mutedForeground)
+                Text(label.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(0.8).foregroundStyle(theme.mutedForeground)
             }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(Brand.bg, in: .rect(cornerRadius: 12))
+        .background(theme.secondary, in: .rect(cornerRadius: 12))
     }
 }
